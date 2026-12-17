@@ -1,0 +1,98 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+[project]
+name = "quantitative-trading"
+version = "0.0.0"
+description = "Experiments and replications from Ernest Chan's quantitative trading books."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+# The replications compute their numbers through ithildincore rather than a
+# hand-rolled least squares, so there is one implementation of each estimator
+# to drift from. That package holds the OLS, ADF and half-life work this repo
+# shares with the sibling trading-strategies repo, the Newey-West
+# significance block the risk-parity ranking rests on, and Khandani and Lo's
+# reversal weights with the MATLAB helpers they call, which ithildin-runtime
+# will run too. Its whiteboard extra adds the machinery every post's sketches
+# draw with and the inks they and the charts draw in, which ithildin-runtime's
+# design docs draw with too, and pulls matplotlib and Pillow in for them.
+# ithildincore pulls statsmodels in, which is what actually does the arithmetic. numpy and pandas load and align
+# the committed vintages. scipy supplies the t-distribution behind the
+# return-correlation significance test, and the filter chan.cpo runs Chan's
+# recursions through. scikit-learn supplies Example 7.1's boosted-tree model,
+# and ta is the indicator library Chan names for its features.
+#
+# ithildincore is named by a direct URL at an exact commit, and both halves of
+# that are deliberate.
+#
+# The commit rather than the tag it belongs to, because a tag can be moved on
+# the remote. uv.lock records whatever this resolves to and `uv sync --locked`
+# in CI refuses to re-resolve, but a `uv lock --upgrade` would follow a tag
+# wherever it now points. The numbers in tests/test_pair_cointegration.py were
+# computed by this exact code, so moving the pin is a re-pin of this repo and
+# not a dependency bump.
+#
+# The URL rather than a bare `ithildincore>=0.1` with a [tool.uv.sources] entry,
+# because `ithildincore` is an occupied name on PyPI, an unrelated C++ backtesting
+# package whose 0.1.0 release satisfies that floor. tool.uv.sources is a
+# uv-only key that pip ignores, so a contributor running `pip install .` would
+# have installed a stranger's package under the name this repo imports. A
+# direct URL is satisfiable by no index, which closes that off for every
+# installer rather than only for uv.
+dependencies = [
+    "numpy>=2",
+    "pandas>=2",
+    "ithildincore[whiteboard] @ git+https://github.com/l3a0/ithildin-core@a4094dbac15b4b605d83cb1859a02d705b4cf469",
+    "scipy>=1.13",
+    "statsmodels>=0.14",
+    "ta>=0.11.0",
+    "scikit-learn>=1.9.1",
+]
+
+[dependency-groups]
+dev = [
+    "matplotlib>=3.9",
+    "pytest>=8",
+    "pytest-xdist>=3.8.0",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# Hatchling refuses a direct URL dependency unless this says otherwise, because
+# a package carrying one cannot be uploaded to PyPI. That guard does not apply
+# here. This repo is not published, it is cloned and run, and the direct URL is
+# what keeps `pip install .` from resolving `ithildincore` against an unrelated
+# package of that name on PyPI.
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chan"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Puts the repo root on the path, so a test can import both the package under
+# src/ and the helpers under tests/support/.
+pythonpath = ["."]
+# Runs the suite across one pytest-xdist worker per core, so a plain
+# `uv run pytest` is the parallel run everywhere it is written down.
+# `loadfile` keeps each test file on one worker, so a module-scoped fixture is
+# built once, as it is serially. `tests/conftest.py` schedules `loadfile`
+# itself, to run each named pair of files on one worker. xdist's default spreads one
+# file's tests over several workers, and each builds the file's fixtures
+# again. xdist starts every worker whatever the selection, so `-n 0` is the
+# faster choice for a few tests. `--pdb` turns the workers off on its own.
+# PYTEST_XDIST_AUTO_NUM_WORKERS sets the count for a shell, such as a lower one
+# when sessions share a machine.
+addopts = "-ra -n auto --dist loadfile"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

@@ -1,0 +1,34 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Environments
+.venv/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+
+# Editors / OS
+.DS_Store
+
+# Secrets. The repo is public, so a credential file that lands in a checkout
+# must never be one `git add` away from being published.
+.env
+.env.*
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+*token*.json
+*credentials*.json
+secrets.*
+.netrc
+id_rsa
+id_ecdsa
+id_ed25519
